@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scan QR Code</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to right, #ffecd2, #fcb69f);
+      padding: 2rem;
+      text-align: center;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      animation: bgfade 5s ease-in-out infinite alternate;
+    }
+
+    @keyframes bgfade {
+      0% {background-position: 0% 50%;}
+      100% {background-position: 100% 50%;}
+    }
+
+    h1 {
+      color: #5a189a;
+      margin-bottom: 2rem;
+      font-size: 2.5rem;
+      text-shadow: 0 0 8px #8e44ad;
+      animation: textGlow 2s ease-in-out infinite alternate;
+    }
+    @keyframes textGlow {
+      0% {text-shadow: 0 0 8px #8e44ad;}
+      100% {text-shadow: 0 0 20px #6c3483;}
+    }
+
+    #reader {
+      width: 100%;
+      max-width: 400px;
+      margin: auto;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 0 25px rgba(0,0,0,0.2);
+      animation: scaleUp 0.5s ease forwards;
+    }
+    @keyframes scaleUp {
+      from {transform: scale(0.95); opacity: 0;}
+      to {transform: scale(1); opacity: 1;}
+    }
+
+    #result {
+      margin-top: 1.5rem;
+      font-size: 1.2rem;
+      color: #333;
+      background: #fff;
+      padding: 1rem 1.5rem;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      min-height: 48px;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    #result.success {
+      color: green;
+      background-color: #d4edda;
+    }
+    #result.error {
+      color: red;
+      background-color: #f8d7da;
+    }
+
+    .action-buttons {
+      margin-top: 1.5rem;
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .action-buttons button,
+    .action-buttons a {
+      background-color: #8e44ad;
+      color: #fff;
+      border: none;
+      padding: 0.7rem 1.8rem;
+      border-radius: 30px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 5px 15px rgba(142, 68, 173, 0.4);
+      transition: background-color 0.3s ease, box-shadow 0.3s ease;
+      user-select: none;
+    }
+
+    .action-buttons button:hover,
+    .action-buttons a:hover {
+      background-color: #6c3483;
+      box-shadow: 0 8px 25px rgba(108, 52, 131, 0.6);
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>📷 Scan QR Code</h1>
+
+  <div id="reader"></div>
+
+  <div id="result">Result will appear here</div>
+
+  <div class="action-buttons">
+    <a id="open-link" class="hidden" href="#" target="_blank" rel="noopener noreferrer">🔗 Open Link</a>
+    <button onclick="clearResult()">🔄 Scan Another</button>
+    <button onclick="stopScanner()">🛑 Stop</button>
+    <button onclick="window.location.href='/'">⬅️ Home</button>
+  </div>
+
+  <script>
+    const resultDiv = document.getElementById('result');
+    const openLinkBtn = document.getElementById('open-link');
+    const qrScanner = new Html5Qrcode("reader");
+
+    let isScanning = true;
+
+    function isValidURL(str) {
+      try {
+        new URL(str);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function showResult(data) {
+      resultDiv.textContent = `✅ QR Code: ${data}`;
+      resultDiv.classList.remove('error');
+      resultDiv.classList.add('success');
+
+      if (isValidURL(data) || data.startsWith("upi:")) {
+        openLinkBtn.href = data;
+        openLinkBtn.classList.remove('hidden');
+      } else {
+        openLinkBtn.classList.add('hidden');
+      }
+
+      isScanning = false;
+      qrScanner.stop().catch(console.warn);
+    }
+
+    function clearResult() {
+      resultDiv.textContent = "Result will appear here";
+      resultDiv.classList.remove('success', 'error');
+      openLinkBtn.classList.add('hidden');
+      if (!isScanning) {
+        startScanner();
+      }
+    }
+
+    function stopScanner() {
+      qrScanner.stop().then(() => {
+        resultDiv.textContent = "Scanner stopped.";
+        resultDiv.classList.remove('success');
+        resultDiv.classList.add('error');
+        openLinkBtn.classList.add('hidden');
+        isScanning = false;
+      }).catch(err => {
+        resultDiv.textContent = `Error stopping scanner: ${err}`;
+        resultDiv.classList.add('error');
+      });
+    }
+
+    function startScanner() {
+      qrScanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: 250 },
+        qrData => {
+          if (isScanning) {
+            showResult(qrData);
+          }
+        },
+        error => {
+          // Suppress errors during scanning for a better user experience
+          // console.warn("Scan error:", error);
+        }
+      ).then(() => {
+        isScanning = true;
+      }).catch(err => {
+        resultDiv.textContent = `❌ Error: ${err}`;
+        resultDiv.classList.add('error');
+      });
+    }
+
+    startScanner();
+  </script>
+
+</body>
+</html>
