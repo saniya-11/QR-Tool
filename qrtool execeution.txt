@@ -1,0 +1,12 @@
+qrtool execeution
+
+
+ py -m venv venv   
+
+ .\venv\Scripts\activate        
+
+py app.py
+
+
+
+run these one by one ull get one url go and paste that in chrome or Microsoft to see the project output

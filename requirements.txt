@@ -1,0 +1,6 @@
+Flask==2.1.2
+Werkzeug==2.1.2
+Pillow
+numpy==1.21.6
+opencv-python==4.5.5.62
+qrcode
